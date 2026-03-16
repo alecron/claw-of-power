@@ -1,0 +1,6 @@
+client/
+server/src/
+server/src/__tests__/
+.github/
+*.md
+!README.md
