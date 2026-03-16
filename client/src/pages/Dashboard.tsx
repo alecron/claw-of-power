@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
+import { useAutoRefresh } from '@/lib/useAutoRefresh'
 import StatsCards from '@/components/StatsCards'
 import ActivityHeatmap from '@/components/ActivityHeatmap'
 import CostChart from '@/components/CostChart'
@@ -18,6 +19,12 @@ export default function Dashboard() {
       .then(([s, sess, proj]) => { setStats(s); setSessions(sess); setProjects(proj) })
       .finally(() => setLoading(false))
   }, [])
+
+  const reload = () => {
+    Promise.all([api.stats(), api.sessions(), api.projects()])
+      .then(([s, sess, proj]) => { setStats(s); setSessions(sess); setProjects(proj) })
+  }
+  useAutoRefresh(reload)
 
   if (loading) return <div className="p-6 text-muted-foreground">Loading...</div>
   if (!stats) return <div className="p-6 text-destructive">Failed to load data</div>

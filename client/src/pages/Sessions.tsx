@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
+import { useAutoRefresh } from '@/lib/useAutoRefresh'
 import SessionTable from '@/components/SessionTable'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
@@ -22,6 +23,9 @@ export default function Sessions() {
       setLoading(false)
     })
   }, [])
+
+  const reload = () => { api.sessions().then(setAllSessions) }
+  useAutoRefresh(reload)
 
   useEffect(() => {
     let filtered = [...allSessions]
