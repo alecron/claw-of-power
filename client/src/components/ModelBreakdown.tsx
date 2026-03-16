@@ -22,7 +22,7 @@ export default function ModelBreakdown({ modelUsage }: ModelBreakdownProps) {
             <Pie data={data} dataKey="tokens" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80}>
               {data.map((_, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} />))}
             </Pie>
-            <Tooltip formatter={(v: number) => `${(v / 1_000_000).toFixed(1)}M tokens`} />
+            <Tooltip formatter={(v) => `${(Number(v) / 1_000_000).toFixed(1)}M tokens`} />
           </PieChart>
         </ResponsiveContainer>
         <div className="mt-2 flex flex-wrap justify-center gap-3">

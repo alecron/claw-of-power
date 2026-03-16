@@ -97,10 +97,10 @@ async function main() {
   app.use('/api/projects', createProjectsRouter(claudeDir))
 
   // Static files (production)
-  const publicDir = path.join(__dirname, 'public')
+  const publicDir = path.join(__dirname, '..', 'public')
   if (fs.existsSync(publicDir)) {
     app.use(express.static(publicDir))
-    app.get('*', (req, res) => {
+    app.get('/{*splat}', (req, res) => {
       if (req.path.startsWith('/api/')) {
         return res.status(404).json({ error: 'Not found' })
       }

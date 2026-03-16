@@ -25,7 +25,7 @@ export default function CostChart({ sessions }: CostChartProps) {
           <AreaChart data={data}>
             <XAxis dataKey="date" tickFormatter={v => format(parseISO(v), 'MMM d')} tick={{ fontSize: 11 }} />
             <YAxis tickFormatter={v => `$${v}`} tick={{ fontSize: 11 }} width={50} />
-            <Tooltip formatter={(v: number) => [`$${v.toFixed(2)}`, 'Cost']} labelFormatter={l => format(parseISO(l as string), 'MMM d, yyyy')} />
+            <Tooltip formatter={(v) => [`$${Number(v).toFixed(2)}`, 'Cost']} labelFormatter={l => format(parseISO(l as string), 'MMM d, yyyy')} />
             <Area type="monotone" dataKey="cost" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.1)" />
           </AreaChart>
         </ResponsiveContainer>
