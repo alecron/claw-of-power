@@ -4,12 +4,13 @@ import readline from 'node:readline'
 import { createReadStream } from 'node:fs'
 import { FileCache } from './cache.js'
 import { calculateCost } from './pricing.js'
-import type { SessionMeta, Facet, Session, Stats, TranscriptMessage, ProjectSummary } from './types.js'
+import type { SessionMeta, Facet, Session, Stats, TranscriptMessage, ProjectSummary, SessionTokenUsage } from './types.js'
 
 const metaCache = new FileCache<SessionMeta>()
 const facetCache = new FileCache<Facet>()
 const statsFileCache = new FileCache<Stats>()
 const modelCache = new Map<string, string>()
+const tokenUsageCache = new Map<string, SessionTokenUsage>()
 
 export async function readSessionMetas(claudeDir: string): Promise<SessionMeta[]> {
   const dir = path.join(claudeDir, 'usage-data', 'session-meta')
@@ -82,14 +83,20 @@ export function mergeSessions(metas: SessionMeta[], facets: Facet[]): Session[] 
   return metas.map(meta => {
     const facet = facetMap.get(meta.session_id)
     const model = modelCache.get(meta.session_id)
+    const usage = tokenUsageCache.get(meta.session_id)
+
+    const inputTokens = usage?.inputTokens ?? meta.input_tokens
+    const outputTokens = usage?.outputTokens ?? meta.output_tokens
+    const cacheReadTokens = usage?.cacheReadTokens ?? 0
+    const cacheWriteTokens = usage?.cacheWriteTokens ?? 0
 
     const cost = model
       ? calculateCost({
           model,
-          inputTokens: meta.input_tokens,
-          outputTokens: meta.output_tokens,
-          cacheReadTokens: 0,
-          cacheWriteTokens: 0,
+          inputTokens,
+          outputTokens,
+          cacheReadTokens,
+          cacheWriteTokens,
         })
       : 0
 
@@ -109,50 +116,83 @@ export function mergeSessions(metas: SessionMeta[], facets: Facet[]): Session[] 
       } : {}),
       estimated_cost_usd: cost,
       model,
+      cache_read_tokens: cacheReadTokens,
+      cache_write_tokens: cacheWriteTokens,
     }
   })
 }
 
-export async function preloadModels(claudeDir: string, metas: SessionMeta[]): Promise<void> {
+export async function preloadSessionData(claudeDir: string, metas: SessionMeta[]): Promise<void> {
+  let scanned = 0
+  const total = metas.length
   for (const meta of metas) {
-    if (modelCache.has(meta.session_id)) continue
-    await extractModel(claudeDir, meta.session_id, meta.project_path)
+    if (tokenUsageCache.has(meta.session_id)) { scanned++; continue }
+    await scanJsonl(claudeDir, meta.session_id, meta.project_path)
+    scanned++
+    if (scanned % 25 === 0) console.log(`[reader] Scanned ${scanned}/${total} JSONL files`)
   }
+  console.log(`[reader] Finished scanning ${total} JSONL files`)
 }
 
-export async function extractModel(claudeDir: string, sessionId: string, projectPath: string): Promise<string | undefined> {
-  const cached = modelCache.get(sessionId)
-  if (cached) return cached
-
+async function scanJsonl(claudeDir: string, sessionId: string, projectPath: string): Promise<void> {
   const encoded = projectPath.replace(/[/.]/g, '-')
   const projectDir = path.join(claudeDir, 'projects', encoded)
 
   const files = await fs.readdir(projectDir).catch(() => [])
   const jsonlFile = files.find(f => f === `${sessionId}.jsonl`)
-  if (!jsonlFile) return undefined
+  if (!jsonlFile) {
+    tokenUsageCache.set(sessionId, { model: '', inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 })
+    return
+  }
 
   const filePath = path.join(projectDir, jsonlFile)
   const stream = createReadStream(filePath, { encoding: 'utf-8' })
   const rl = readline.createInterface({ input: stream })
 
-  let lineCount = 0
+  let model = ''
+  // Deduplicate by requestId: streaming may produce multiple records per request.
+  // Keep the last one (final token snapshot).
+  const usageByRequest = new Map<string, { input: number; output: number; cacheRead: number; cacheWrite: number }>()
+
   try {
     for await (const line of rl) {
-      if (++lineCount > 50) break
+      if (line.length > 512_000) continue
       try {
         const record = JSON.parse(line)
-        if (record.type === 'assistant' && record.message?.model) {
-          const model = record.message.model
-          modelCache.set(sessionId, model)
-          rl.close()
-          return model
+        if (record.type === 'assistant') {
+          if (!model && record.message?.model) {
+            model = record.message.model
+          }
+          if (record.message?.usage) {
+            const u = record.message.usage
+            const requestId = record.requestId ?? record.message?.id ?? `anon-${usageByRequest.size}`
+            usageByRequest.set(requestId, {
+              input: u.input_tokens ?? 0,
+              output: u.output_tokens ?? 0,
+              cacheRead: u.cache_read_input_tokens ?? 0,
+              cacheWrite: u.cache_creation_input_tokens ?? 0,
+            })
+          }
         }
       } catch { /* skip malformed */ }
     }
   } finally {
     rl.close()
   }
-  return undefined
+
+  let inputTokens = 0
+  let outputTokens = 0
+  let cacheReadTokens = 0
+  let cacheWriteTokens = 0
+  for (const u of usageByRequest.values()) {
+    inputTokens += u.input
+    outputTokens += u.output
+    cacheReadTokens += u.cacheRead
+    cacheWriteTokens += u.cacheWrite
+  }
+
+  if (model) modelCache.set(sessionId, model)
+  tokenUsageCache.set(sessionId, { model, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens })
 }
 
 export async function readTranscript(claudeDir: string, sessionId: string, projectPath: string): Promise<TranscriptMessage[]> {

@@ -37,5 +37,13 @@ describe('reader', () => {
     expect(withFacet.length).toBeGreaterThan(0)
     const withoutFacet = sessions.filter(s => s.outcome === undefined)
     expect(withoutFacet.length).toBeGreaterThan(0)
+
+    // Every session should have cache token fields
+    for (const s of sessions) {
+      expect(s).toHaveProperty('cache_read_tokens')
+      expect(s).toHaveProperty('cache_write_tokens')
+      expect(typeof s.cache_read_tokens).toBe('number')
+      expect(typeof s.cache_write_tokens).toBe('number')
+    }
   })
 })

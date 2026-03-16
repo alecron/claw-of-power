@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { readSessionMetas, readFacets, mergeSessions, extractModel } from '../lib/reader.js'
+import { readSessionMetas, readFacets, mergeSessions } from '../lib/reader.js'
 
 export function createSessionRouter(claudeDir: string): Router {
   const router = Router()
@@ -12,10 +12,6 @@ export function createSessionRouter(claudeDir: string): Router {
       const session = sessions.find(s => s.session_id === req.params.id)
 
       if (!session) return res.status(404).json({ error: 'Session not found' })
-
-      if (!session.model) {
-        session.model = await extractModel(claudeDir, session.session_id, session.project_path)
-      }
 
       res.json(session)
     } catch (err) {

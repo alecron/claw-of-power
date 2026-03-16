@@ -40,6 +40,14 @@ export interface Facet {
   brief_summary: string
 }
 
+export interface SessionTokenUsage {
+  model: string
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+}
+
 export interface Session extends SessionMeta {
   underlying_goal?: string
   goal_categories?: Record<string, number>
@@ -53,6 +61,8 @@ export interface Session extends SessionMeta {
   brief_summary?: string
   estimated_cost_usd: number
   model?: string
+  cache_read_tokens: number
+  cache_write_tokens: number
 }
 
 export interface Stats {

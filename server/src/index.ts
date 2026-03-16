@@ -10,7 +10,7 @@ import { createSessionsRouter } from './api/sessions.js'
 import { createSessionRouter } from './api/session.js'
 import { createProjectsRouter } from './api/projects.js'
 import { createTranscriptRouter } from './api/transcript.js'
-import { readSessionMetas, preloadModels } from './lib/reader.js'
+import { readSessionMetas, preloadSessionData } from './lib/reader.js'
 import fs from 'node:fs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -83,9 +83,9 @@ async function main() {
   // Load LiteLLM pricing in background
   loadLiteLLMPricing()
 
-  // Pre-load models for accurate cost calculation
+  // Pre-load JSONL data for accurate cost calculation (model + full token usage)
   const metas = await readSessionMetas(claudeDir)
-  await preloadModels(claudeDir, metas)
+  await preloadSessionData(claudeDir, metas)
 
   const app = express()
 
