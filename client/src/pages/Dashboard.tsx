@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
 import { useAutoRefresh } from '@/lib/useAutoRefresh'
 import StatsCards from '@/components/StatsCards'
@@ -7,12 +7,14 @@ import CostChart from '@/components/CostChart'
 import HourDistribution from '@/components/HourDistribution'
 import ModelBreakdown from '@/components/ModelBreakdown'
 import ProjectList from '@/components/ProjectList'
+import MonthPicker from '@/components/MonthPicker'
 
 export default function Dashboard() {
   const [stats, setStats] = useState<any>(null)
   const [sessions, setSessions] = useState<any[]>([])
   const [projects, setProjects] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
 
   useEffect(() => {
     Promise.all([api.stats(), api.sessions(), api.projects()])
@@ -26,33 +28,98 @@ export default function Dashboard() {
   }
   useAutoRefresh(reload)
 
+  const filteredSessions = useMemo(() => {
+    if (!selectedMonth) return sessions
+    return sessions.filter(s => s.start_time.startsWith(selectedMonth))
+  }, [sessions, selectedMonth])
+
+  const filteredHourCounts = useMemo(() => {
+    if (!selectedMonth) return stats?.hourCounts ?? {}
+    // Compute hour counts from filtered sessions' message_hours
+    const counts: Record<string, number> = {}
+    for (const s of filteredSessions) {
+      if (s.message_hours) {
+        for (const h of s.message_hours) {
+          counts[String(h)] = (counts[String(h)] ?? 0) + 1
+        }
+      }
+    }
+    return counts
+  }, [stats, selectedMonth, filteredSessions])
+
+  const filteredModelUsage = useMemo(() => {
+    if (!selectedMonth) return stats?.modelUsage ?? {}
+    // Compute model usage from filtered sessions
+    const usage: Record<string, { inputTokens: number; outputTokens: number }> = {}
+    for (const s of filteredSessions) {
+      const model = s.model ?? 'unknown'
+      if (!usage[model]) usage[model] = { inputTokens: 0, outputTokens: 0 }
+      usage[model].inputTokens += s.input_tokens
+      usage[model].outputTokens += s.output_tokens
+    }
+    return usage
+  }, [stats, selectedMonth, filteredSessions])
+
+  const filteredProjects = useMemo(() => {
+    if (!selectedMonth) return projects
+    // Recompute projects from filtered sessions
+    const map = new Map<string, any>()
+    for (const s of filteredSessions) {
+      const existing = map.get(s.project_path)
+      if (existing) {
+        existing.sessionCount++
+        existing.totalCost += s.estimated_cost_usd
+        existing.totalTokens += s.input_tokens + s.output_tokens
+        existing.linesAdded += s.lines_added
+        existing.linesRemoved += s.lines_removed
+        if (s.start_time > existing.lastActive) existing.lastActive = s.start_time
+      } else {
+        map.set(s.project_path, {
+          path: s.project_path,
+          sessionCount: 1,
+          totalCost: s.estimated_cost_usd,
+          totalTokens: s.input_tokens + s.output_tokens,
+          lastActive: s.start_time,
+          linesAdded: s.lines_added,
+          linesRemoved: s.lines_removed,
+        })
+      }
+    }
+    return Array.from(map.values()).sort((a: any, b: any) => b.sessionCount - a.sessionCount)
+  }, [projects, selectedMonth, filteredSessions])
+
   if (loading) return <div className="p-6 text-muted-foreground">Loading...</div>
   if (!stats) return <div className="p-6 text-destructive">Failed to load data</div>
 
-  const totalTokens = Object.values(stats.modelUsage as Record<string, any>)
-    .reduce((sum: number, m: any) => sum + m.inputTokens + m.outputTokens, 0)
-  const netLOC = sessions.reduce((sum, s) => sum + (s.lines_added - s.lines_removed), 0)
+  const totalSessions = filteredSessions.length
+  const totalMessages = filteredSessions.reduce((sum: number, s: any) => sum + s.user_message_count + s.assistant_message_count, 0)
+  const totalCost = filteredSessions.reduce((sum: number, s: any) => sum + s.estimated_cost_usd, 0)
+  const totalTokens = filteredSessions.reduce((sum: number, s: any) => sum + s.input_tokens + s.output_tokens, 0)
+  const netLOC = filteredSessions.reduce((sum: number, s: any) => sum + (s.lines_added - s.lines_removed), 0)
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Dashboard</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <MonthPicker value={selectedMonth} onChange={setSelectedMonth} />
+      </div>
       <StatsCards
-        totalSessions={stats.totalSessions}
-        totalMessages={stats.totalMessages}
-        totalCost={stats.totalEstimatedCost}
+        totalSessions={totalSessions}
+        totalMessages={totalMessages}
+        totalCost={totalCost}
         totalTokens={totalTokens}
         netLinesOfCode={netLOC}
       />
       <div className="grid gap-4 lg:grid-cols-2">
-        <CostChart sessions={sessions} />
-        <HourDistribution hourCounts={stats.hourCounts} />
+        <CostChart sessions={filteredSessions} />
+        <HourDistribution hourCounts={filteredHourCounts} />
       </div>
       <ActivityHeatmap
         data={stats.dailyActivity.map((d: any) => ({ date: d.date, count: d.sessionCount }))}
       />
       <div className="grid gap-4 lg:grid-cols-2">
-        <ProjectList projects={projects} />
-        <ModelBreakdown modelUsage={stats.modelUsage} />
+        <ProjectList projects={filteredProjects} />
+        <ModelBreakdown modelUsage={filteredModelUsage} />
       </div>
     </div>
   )
