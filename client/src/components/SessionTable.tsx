@@ -7,6 +7,9 @@ interface SessionTableProps {
   sortField: string
   sortOrder: 'asc' | 'desc'
   onSort: (field: string) => void
+  selectedIds?: Set<string>
+  onToggleSelect?: (id: string) => void
+  onSelectAll?: () => void
 }
 
 const outcomeBadge: Record<string, string> = {
@@ -16,8 +19,9 @@ const outcomeBadge: Record<string, string> = {
   not_achieved: 'bg-red-100 text-red-800',
 }
 
-export default function SessionTable({ sessions, sortField, sortOrder, onSort }: SessionTableProps) {
+export default function SessionTable({ sessions, sortField, sortOrder, onSort, selectedIds, onToggleSelect, onSelectAll }: SessionTableProps) {
   const navigate = useNavigate()
+  const selectable = selectedIds !== undefined && onToggleSelect !== undefined
 
   const headers = [
     { key: 'start_time', label: 'Date' },
@@ -37,6 +41,16 @@ export default function SessionTable({ sessions, sortField, sortOrder, onSort }:
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-muted/50">
+            {selectable && (
+              <th className="w-10 px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={sessions.length > 0 && selectedIds.size === sessions.length}
+                  onChange={onSelectAll}
+                  className="rounded"
+                />
+              </th>
+            )}
             {headers.map(h => (
               <th key={h.key} className="cursor-pointer px-3 py-2 text-left font-medium text-muted-foreground hover:text-foreground"
                 onClick={() => onSort(h.key)}>
@@ -49,6 +63,16 @@ export default function SessionTable({ sessions, sortField, sortOrder, onSort }:
           {sessions.map(s => (
             <tr key={s.session_id} className="cursor-pointer border-b hover:bg-muted/30"
               onClick={() => navigate(`/session/${s.session_id}`)}>
+              {selectable && (
+                <td className="px-3 py-2" onClick={e => e.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.has(s.session_id)}
+                    onChange={() => onToggleSelect(s.session_id)}
+                    className="rounded"
+                  />
+                </td>
+              )}
               <td className="px-3 py-2">{format(parseISO(s.start_time), 'MMM d, HH:mm')}</td>
               <td className="px-3 py-2 font-mono text-xs">{shortPath(s.project_path)}</td>
               <td className="px-3 py-2">{s.duration_minutes}m</td>
