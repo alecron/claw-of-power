@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { useAutoRefresh } from '@/lib/useAutoRefresh'
 import SessionTable from '@/components/SessionTable'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 export default function Sessions() {
+  const [searchParams] = useSearchParams()
   const [allSessions, setAllSessions] = useState<any[]>([])
   const [sessions, setSessions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [sortField, setSortField] = useState('start_time')
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
-  const [projectFilter, setProjectFilter] = useState<string>('__all__')
-  const [modelFilter, setModelFilter] = useState<string>('__all__')
-  const [outcomeFilter, setOutcomeFilter] = useState<string>('__all__')
-  const [dateFrom, setDateFrom] = useState<string>('')
-  const [dateTo, setDateTo] = useState<string>('')
+  const [sortField, setSortField] = useState(searchParams.get('sort') || 'start_time')
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>((searchParams.get('order') as 'asc' | 'desc') || 'desc')
+  const [projectFilter, setProjectFilter] = useState<string>(searchParams.get('project') || '__all__')
+  const [modelFilter, setModelFilter] = useState<string>(searchParams.get('model') || '__all__')
+  const [outcomeFilter, setOutcomeFilter] = useState<string>(searchParams.get('outcome') || '__all__')
+  const [dateFrom, setDateFrom] = useState<string>(searchParams.get('from') || '')
+  const [dateTo, setDateTo] = useState<string>(searchParams.get('to') || '')
 
   useEffect(() => {
     api.sessions().then(all => {
