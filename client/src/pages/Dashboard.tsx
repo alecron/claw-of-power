@@ -114,7 +114,24 @@ export default function Dashboard() {
     return Array.from(map.values()).sort((a: any, b: any) => b.sessionCount - a.sessionCount)
   }, [projects, selectedMonth, filteredSessions])
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading...</div>
+  if (loading) return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="h-8 w-40 animate-pulse rounded bg-muted" />
+        <div className="h-8 w-48 animate-pulse rounded bg-muted" />
+      </div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="h-24 animate-pulse rounded-lg border bg-card" />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="h-64 animate-pulse rounded-lg border bg-card" />
+        <div className="h-64 animate-pulse rounded-lg border bg-card" />
+      </div>
+      <div className="h-32 animate-pulse rounded-lg border bg-card" />
+    </div>
+  )
   if (!stats) return <div className="p-6 text-destructive">Failed to load data</div>
 
   const totalSessions = filteredSessions.length

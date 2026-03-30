@@ -55,7 +55,21 @@ export default function Sessions() {
   const models = [...new Set(allSessions.map(s => s.model).filter(Boolean))].sort()
   const shortPath = (p: string) => p.split('/').slice(-2).join('/')
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading...</div>
+  if (loading) return (
+    <div className="space-y-4">
+      <div className="h-8 w-40 animate-pulse rounded bg-muted" />
+      <div className="flex flex-wrap gap-3">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="h-10 w-44 animate-pulse rounded-md bg-muted" />
+        ))}
+      </div>
+      <div className="space-y-2">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="h-12 animate-pulse rounded bg-muted" />
+        ))}
+      </div>
+    </div>
+  )
 
   return (
     <div className="space-y-4">
