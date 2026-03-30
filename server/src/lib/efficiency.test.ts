@@ -1,12 +1,17 @@
 import { describe, it, expect } from 'vitest'
+import { format, subMonths } from 'date-fns'
 import { computeEfficiencyMetrics } from './efficiency.js'
 import type { Session } from './types.js'
+
+const now = new Date()
+const thisMonth = format(now, 'yyyy-MM')
+const lastMonth = format(subMonths(now, 1), 'yyyy-MM')
 
 function makeSession(overrides: Partial<Session> = {}): Session {
   return {
     session_id: 'test-1',
     project_path: '/test',
-    start_time: '2026-03-15T10:00:00Z',
+    start_time: `${thisMonth}-15T10:00:00Z`,
     duration_minutes: 30,
     user_message_count: 5,
     assistant_message_count: 5,
@@ -86,10 +91,11 @@ describe('computeEfficiencyMetrics', () => {
   })
 
   it('computes sparklines for last 6 months', () => {
+    const twoMonthsAgo = format(subMonths(now, 2), 'yyyy-MM')
     const sessions = [
-      makeSession({ start_time: '2026-03-15T10:00:00Z', estimated_cost_usd: 1.0 }),
-      makeSession({ session_id: '2', start_time: '2026-02-10T10:00:00Z', estimated_cost_usd: 2.0 }),
-      makeSession({ session_id: '3', start_time: '2026-01-05T10:00:00Z', estimated_cost_usd: 0.5 }),
+      makeSession({ start_time: `${thisMonth}-15T10:00:00Z`, estimated_cost_usd: 1.0 }),
+      makeSession({ session_id: '2', start_time: `${lastMonth}-10T10:00:00Z`, estimated_cost_usd: 2.0 }),
+      makeSession({ session_id: '3', start_time: `${twoMonthsAgo}-05T10:00:00Z`, estimated_cost_usd: 0.5 }),
     ]
     const result = computeEfficiencyMetrics(sessions)
     expect(result.sparklines.months.length).toBe(6)
@@ -99,8 +105,8 @@ describe('computeEfficiencyMetrics', () => {
 
   it('computes previous month totals', () => {
     const sessions = [
-      makeSession({ start_time: '2026-03-15T10:00:00Z', estimated_cost_usd: 1.0, user_message_count: 5, assistant_message_count: 5 }),
-      makeSession({ session_id: '2', start_time: '2026-02-10T10:00:00Z', estimated_cost_usd: 2.0, user_message_count: 10, assistant_message_count: 10 }),
+      makeSession({ start_time: `${thisMonth}-15T10:00:00Z`, estimated_cost_usd: 1.0, user_message_count: 5, assistant_message_count: 5 }),
+      makeSession({ session_id: '2', start_time: `${lastMonth}-10T10:00:00Z`, estimated_cost_usd: 2.0, user_message_count: 10, assistant_message_count: 10 }),
     ]
     const result = computeEfficiencyMetrics(sessions)
     expect(result.prevMonth).not.toBeNull()
