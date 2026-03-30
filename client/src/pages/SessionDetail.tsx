@@ -1,18 +1,78 @@
 import { useParams, Link } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { api } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import ToolUsageChart from '@/components/ToolUsageChart'
 import { format, parseISO } from 'date-fns'
-import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, Copy, Check } from 'lucide-react'
 
 const outcomeBadge: Record<string, string> = {
   fully_achieved: 'bg-emerald-100 text-emerald-800',
   mostly_achieved: 'bg-blue-100 text-blue-800',
   partially_achieved: 'bg-amber-100 text-amber-800',
   not_achieved: 'bg-red-100 text-red-800',
+}
+
+const COLLAPSE_THRESHOLD = 500
+
+function renderContent(text: string) {
+  // Split on code fences, preserving the delimiters
+  const parts = text.split(/(```[\s\S]*?```)/g)
+  return parts.map((part, i) => {
+    const fenceMatch = part.match(/^```(\w*)\n?([\s\S]*?)```$/)
+    if (fenceMatch) {
+      const lang = fenceMatch[1]
+      const code = fenceMatch[2]
+      return (
+        <div key={i} className="my-2 rounded-md bg-muted">
+          {lang && <div className="border-b px-3 py-1 text-xs text-muted-foreground">{lang}</div>}
+          <pre className="overflow-x-auto p-3 text-xs"><code>{code}</code></pre>
+        </div>
+      )
+    }
+    return <span key={i} className="whitespace-pre-wrap">{part}</span>
+  })
+}
+
+function TranscriptMessage({ msg }: { msg: any }) {
+  const isLong = msg.content.length > COLLAPSE_THRESHOLD
+  const [collapsed, setCollapsed] = useState(isLong)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = useCallback(() => {
+    navigator.clipboard.writeText(msg.content).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    })
+  }, [msg.content])
+
+  const displayContent = collapsed ? msg.content.slice(0, COLLAPSE_THRESHOLD) : msg.content
+
+  return (
+    <div className={`rounded-md p-3 text-sm ${msg.role === 'user' ? 'bg-muted' : 'bg-primary/5'}`}>
+      <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="font-medium">{msg.role === 'user' ? 'You' : 'Claude'}</span>
+        {msg.timestamp && <span>{format(parseISO(msg.timestamp), 'HH:mm:ss')}</span>}
+        {msg.tools && msg.tools.length > 0 && <span>tools: {msg.tools.join(', ')}</span>}
+        <div className="ml-auto flex items-center gap-1">
+          <button onClick={handleCopy} className="rounded p-1 hover:bg-muted-foreground/10" title="Copy message">
+            {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+          </button>
+          {isLong && (
+            <button onClick={() => setCollapsed(!collapsed)} className="rounded p-1 hover:bg-muted-foreground/10" title={collapsed ? 'Expand' : 'Collapse'}>
+              {collapsed ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="font-sans">
+        {renderContent(displayContent)}
+        {collapsed && <span className="text-muted-foreground">...</span>}
+      </div>
+    </div>
+  )
 }
 
 export default function SessionDetail() {
@@ -128,16 +188,9 @@ export default function SessionDetail() {
             {transcript === null ? <p className="text-muted-foreground">Loading transcript...</p>
              : transcript.length === 0 ? <p className="text-muted-foreground">No transcript available.</p>
              : (
-              <div className="space-y-3 max-h-[600px] overflow-y-auto">
+              <div className="space-y-3 max-h-[80vh] overflow-y-auto">
                 {transcript.map((msg, i) => (
-                  <div key={i} className={`rounded-md p-3 text-sm ${msg.role === 'user' ? 'bg-muted' : 'bg-primary/5'}`}>
-                    <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
-                      <span className="font-medium">{msg.role === 'user' ? 'You' : 'Claude'}</span>
-                      {msg.timestamp && <span>{format(parseISO(msg.timestamp), 'HH:mm:ss')}</span>}
-                      {msg.tools && msg.tools.length > 0 && <span>tools: {msg.tools.join(', ')}</span>}
-                    </div>
-                    <pre className="whitespace-pre-wrap font-sans">{msg.content.slice(0, 2000)}{msg.content.length > 2000 ? '...' : ''}</pre>
-                  </div>
+                  <TranscriptMessage key={i} msg={msg} />
                 ))}
               </div>
             )}
