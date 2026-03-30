@@ -11,6 +11,7 @@ import { createSessionsRouter } from './api/sessions.js'
 import { createSessionRouter } from './api/session.js'
 import { createProjectsRouter } from './api/projects.js'
 import { createTranscriptRouter } from './api/transcript.js'
+import { createCoachRouter } from './api/coach.js'
 import { readSessionMetas, preloadSessionData } from './lib/reader.js'
 import { setupWebSocket } from './lib/websocket.js'
 import fs from 'node:fs'
@@ -61,15 +62,17 @@ Options:
   return { port, noOpen, claudeDir }
 }
 
-async function listenWithRetry(app: express.Express, startPort: number, claudeDir: string): Promise<number> {
+async function listenWithRetry(app: express.Express, startPort: number, claudeDir: string): Promise<{ port: number }> {
   for (let port = startPort; port < startPort + 10; port++) {
     try {
       const server = createServer(app)
-      setupWebSocket(server, claudeDir)
+      const wss = setupWebSocket(server, claudeDir)
+      // Mount coach router now that wss is available
+      app.use('/api/coach', createCoachRouter(claudeDir, wss))
       await new Promise<void>((resolve, reject) => {
         server.listen(port, () => resolve()).on('error', reject)
       })
-      return port
+      return { port }
     } catch { /* port busy, try next */ }
   }
   throw new Error(`No available port found in range ${startPort}-${startPort + 9}`)
@@ -112,7 +115,7 @@ async function main() {
     })
   }
 
-  const port = await listenWithRetry(app, requestedPort, claudeDir)
+  const { port } = await listenWithRetry(app, requestedPort, claudeDir)
   const url = `http://localhost:${port}`
   console.log(`Claw of Power running at ${url}`)
 
