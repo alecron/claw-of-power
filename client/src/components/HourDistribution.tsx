@@ -1,7 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 
-interface HourDistributionProps { hourCounts: Record<string, number> }
+interface HourDistributionProps {
+  hourCounts: Record<string, number>
+}
 
 export default function HourDistribution({ hourCounts }: HourDistributionProps) {
   const data = Array.from({ length: 24 }, (_, i) => ({

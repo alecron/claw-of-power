@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { useAutoRefresh } from '@/lib/useAutoRefresh'
 import StatsCards from '@/components/StatsCards'
@@ -71,6 +72,20 @@ export default function Dashboard() {
     return usage
   }, [stats, selectedMonth, filteredSessions])
 
+  const navigate = useNavigate()
+
+  const drillDownToDate = (date: string) => {
+    navigate(`/sessions?from=${date}&to=${date}`)
+  }
+
+  const drillDownToModel = (model: string) => {
+    navigate(`/sessions?model=${model}`)
+  }
+
+  const drillDownToProject = (projectPath: string) => {
+    navigate(`/sessions?project=${projectPath}`)
+  }
+
   const filteredProjects = useMemo(() => {
     if (!selectedMonth) return projects
     // Recompute projects from filtered sessions
@@ -124,15 +139,16 @@ export default function Dashboard() {
         sparklines={efficiency?.sparklines}
       />
       <div className="grid gap-4 lg:grid-cols-2">
-        <CostChart sessions={filteredSessions} />
+        <CostChart sessions={filteredSessions} onDrillDown={drillDownToDate} />
         <HourDistribution hourCounts={filteredHourCounts} />
       </div>
       <ActivityHeatmap
         data={stats.dailyActivity.map((d: any) => ({ date: d.date, count: d.sessionCount }))}
+        onDrillDown={drillDownToDate}
       />
       <div className="grid gap-4 lg:grid-cols-2">
-        <ProjectList projects={filteredProjects} />
-        <ModelBreakdown modelUsage={filteredModelUsage} />
+        <ProjectList projects={filteredProjects} onDrillDown={drillDownToProject} />
+        <ModelBreakdown modelUsage={filteredModelUsage} onDrillDown={drillDownToModel} />
       </div>
     </div>
   )

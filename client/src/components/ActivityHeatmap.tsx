@@ -2,9 +2,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 interface DayData { date: string; count: number }
 
-interface ActivityHeatmapProps { data: DayData[] }
+interface ActivityHeatmapProps {
+  data: DayData[]
+  onDrillDown?: (date: string) => void
+}
 
-export default function ActivityHeatmap({ data }: ActivityHeatmapProps) {
+export default function ActivityHeatmap({ data, onDrillDown }: ActivityHeatmapProps) {
   const maxCount = Math.max(...data.map(d => d.count), 1)
 
   function getColor(count: number): string {
@@ -45,8 +48,12 @@ export default function ActivityHeatmap({ data }: ActivityHeatmapProps) {
           {weeks.map((w, wi) => (
             <div key={wi} className="flex flex-col gap-[3px]">
               {w.map((d, di) => (
-                <div key={di} className={`h-3 w-3 rounded-sm ${d.date ? getColor(d.count) : 'bg-transparent'}`}
-                  title={d.date ? `${d.date}: ${d.count} sessions` : ''} />
+                <div
+                  key={di}
+                  className={`h-3 w-3 rounded-sm ${d.date ? getColor(d.count) : 'bg-transparent'} ${d.date && d.count > 0 && onDrillDown ? 'cursor-pointer hover:ring-1 hover:ring-primary' : ''}`}
+                  title={d.date ? `${d.date}: ${d.count} sessions` : ''}
+                  onClick={() => d.date && d.count > 0 && onDrillDown?.(d.date)}
+                />
               ))}
             </div>
           ))}
