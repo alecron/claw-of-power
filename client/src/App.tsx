@@ -3,6 +3,7 @@ import Dashboard from './pages/Dashboard'
 import Sessions from './pages/Sessions'
 import SessionDetail from './pages/SessionDetail'
 import LiveMonitor from './pages/LiveMonitor'
+import Coach from './pages/Coach'
 import ThemeToggle from './components/ThemeToggle'
 
 function Nav() {
@@ -11,6 +12,7 @@ function Nav() {
     { to: '/', label: 'Dashboard' },
     { to: '/sessions', label: 'Sessions' },
     { to: '/live', label: 'Live' },
+    { to: '/coach', label: 'Coach' },
   ]
   return (
     <nav className="border-b bg-background">
@@ -44,6 +46,7 @@ export default function App() {
             <Route path="/sessions" element={<Sessions />} />
             <Route path="/session/:id" element={<SessionDetail />} />
             <Route path="/live" element={<LiveMonitor />} />
+            <Route path="/coach" element={<Coach />} />
           </Routes>
         </main>
       </div>

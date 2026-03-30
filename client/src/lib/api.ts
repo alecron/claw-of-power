@@ -32,4 +32,11 @@ export const api = {
     const qs = new URLSearchParams({ format, ...params }).toString()
     return `${BASE}/sessions/export?${qs}`
   },
+  coachStart: (request: { type: string; projectPath?: string; customPrompt?: string; timeRange?: string }) =>
+    fetchJson('/coach/start', {
+      method: 'POST',
+      body: JSON.stringify(request),
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  coachStop: () => fetchJson('/coach/stop', { method: 'POST' }),
 }
