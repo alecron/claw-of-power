@@ -2,6 +2,7 @@
 import express from 'express'
 import path from 'node:path'
 import os from 'node:os'
+import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import open from 'open'
 import { loadLiteLLMPricing } from './lib/pricing.js'
@@ -11,6 +12,7 @@ import { createSessionRouter } from './api/session.js'
 import { createProjectsRouter } from './api/projects.js'
 import { createTranscriptRouter } from './api/transcript.js'
 import { readSessionMetas, preloadSessionData } from './lib/reader.js'
+import { setupWebSocket } from './lib/websocket.js'
 import fs from 'node:fs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -59,11 +61,13 @@ Options:
   return { port, noOpen, claudeDir }
 }
 
-async function listenWithRetry(app: express.Express, startPort: number): Promise<number> {
+async function listenWithRetry(app: express.Express, startPort: number, claudeDir: string): Promise<number> {
   for (let port = startPort; port < startPort + 10; port++) {
     try {
+      const server = createServer(app)
+      setupWebSocket(server, claudeDir)
       await new Promise<void>((resolve, reject) => {
-        app.listen(port, () => resolve()).on('error', reject)
+        server.listen(port, () => resolve()).on('error', reject)
       })
       return port
     } catch { /* port busy, try next */ }
@@ -108,7 +112,7 @@ async function main() {
     })
   }
 
-  const port = await listenWithRetry(app, requestedPort)
+  const port = await listenWithRetry(app, requestedPort, claudeDir)
   const url = `http://localhost:${port}`
   console.log(`Claw of Power running at ${url}`)
 
