@@ -215,12 +215,18 @@ export async function readTranscript(claudeDir: string, sessionId: string, proje
         const record = JSON.parse(line)
         if (record.type === 'user' || record.type === 'assistant') {
           const content = Array.isArray(record.message?.content)
-            ? record.message.content.filter((c: any) => c.type === 'text').map((c: any) => c.text).join('\n')
+            ? record.message.content
+                .filter((c: any) => c.type === 'text' || c.type === 'thinking')
+                .map((c: any) => c.type === 'thinking' ? c.thinking : c.text)
+                .join('\n')
             : typeof record.message?.content === 'string' ? record.message.content : ''
 
           const tools = record.type === 'assistant' && Array.isArray(record.message?.content)
             ? record.message.content.filter((c: any) => c.type === 'tool_use').map((c: any) => c.name)
             : []
+
+          // Skip messages with no text content and no tools
+          if (!content && tools.length === 0) continue
 
           messages.push({
             role: record.type as 'user' | 'assistant',
