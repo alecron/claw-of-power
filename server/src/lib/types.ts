@@ -122,3 +122,26 @@ export interface ProjectSummary {
   linesAdded: number
   linesRemoved: number
 }
+
+export interface EfficiencyMetrics {
+  costPerLOC: number | null
+  tokensPerMessage: number
+  outcomeRates: Record<string, number>
+  avgCostByModel: Record<string, number>
+  sessionEfficiency: number
+  prevMonth: {
+    totalSessions: number
+    totalMessages: number
+    totalCost: number
+    totalTokens: number
+    netLOC: number
+  } | null
+  sparklines: {
+    sessions: number[]
+    cost: number[]
+    tokens: number[]
+    messages: number[]
+    loc: number[]
+    months: string[]
+  }
+}

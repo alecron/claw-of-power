@@ -1,6 +1,7 @@
 import { Router } from 'express'
-import { readStatsCache } from '../lib/reader.js'
+import { readStatsCache, readSessionMetas, readFacets, mergeSessions } from '../lib/reader.js'
 import { calculateCost, normalizeModelName } from '../lib/pricing.js'
+import { computeEfficiencyMetrics } from '../lib/efficiency.js'
 
 export function createStatsRouter(claudeDir: string): Router {
   const router = Router()
@@ -18,7 +19,13 @@ export function createStatsRouter(claudeDir: string): Router {
           cacheWriteTokens: usage.cacheCreationInputTokens,
         })
       }
-      res.json({ ...stats, totalEstimatedCost: totalCost })
+
+      const metas = await readSessionMetas(claudeDir)
+      const facets = await readFacets(claudeDir)
+      const sessions = mergeSessions(metas, facets)
+      const efficiency = computeEfficiencyMetrics(sessions)
+
+      res.json({ ...stats, totalEstimatedCost: totalCost, efficiency })
     } catch (err) {
       res.status(500).json({ error: 'Failed to read stats' })
     }
