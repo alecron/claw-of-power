@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-do
 import Dashboard from './pages/Dashboard'
 import Sessions from './pages/Sessions'
 import SessionDetail from './pages/SessionDetail'
+import ThemeToggle from './components/ThemeToggle'
 
 function Nav() {
   const { pathname } = useLocation()
@@ -24,6 +25,7 @@ function Nav() {
             </Link>
           ))}
         </div>
+        <div className="ml-auto"><ThemeToggle /></div>
       </div>
     </nav>
   )
