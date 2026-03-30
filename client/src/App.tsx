@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-do
 import Dashboard from './pages/Dashboard'
 import Sessions from './pages/Sessions'
 import SessionDetail from './pages/SessionDetail'
+import LiveMonitor from './pages/LiveMonitor'
 import ThemeToggle from './components/ThemeToggle'
 
 function Nav() {
@@ -9,6 +10,7 @@ function Nav() {
   const links = [
     { to: '/', label: 'Dashboard' },
     { to: '/sessions', label: 'Sessions' },
+    { to: '/live', label: 'Live' },
   ]
   return (
     <nav className="border-b bg-background">
@@ -41,6 +43,7 @@ export default function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/sessions" element={<Sessions />} />
             <Route path="/session/:id" element={<SessionDetail />} />
+            <Route path="/live" element={<LiveMonitor />} />
           </Routes>
         </main>
       </div>
