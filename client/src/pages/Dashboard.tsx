@@ -15,16 +15,27 @@ export default function Dashboard() {
   const [projects, setProjects] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
+  const [efficiency, setEfficiency] = useState<any>(null)
 
   useEffect(() => {
     Promise.all([api.stats(), api.sessions(), api.projects()])
-      .then(([s, sess, proj]) => { setStats(s); setSessions(sess); setProjects(proj) })
+      .then(([s, sess, proj]) => {
+        setStats(s)
+        setSessions(sess)
+        setProjects(proj)
+        setEfficiency(s.efficiency ?? null)
+      })
       .finally(() => setLoading(false))
   }, [])
 
   const reload = () => {
     Promise.all([api.stats(), api.sessions(), api.projects()])
-      .then(([s, sess, proj]) => { setStats(s); setSessions(sess); setProjects(proj) })
+      .then(([s, sess, proj]) => {
+        setStats(s)
+        setSessions(sess)
+        setProjects(proj)
+        setEfficiency(s.efficiency ?? null)
+      })
   }
   useAutoRefresh(reload)
 
@@ -109,6 +120,8 @@ export default function Dashboard() {
         totalCost={totalCost}
         totalTokens={totalTokens}
         netLinesOfCode={netLOC}
+        prevMonth={efficiency?.prevMonth}
+        sparklines={efficiency?.sparklines}
       />
       <div className="grid gap-4 lg:grid-cols-2">
         <CostChart sessions={filteredSessions} />
